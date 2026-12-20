@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Said China Agency — HSK 1</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;color:#f8f5f6;font:16px system-ui,sans-serif;
+  background:radial-gradient(ellipse at 90% 0%,#651a2a,transparent 45%),
+  linear-gradient(155deg,#171019,#09090e 70%);min-height:100vh
+}
+main{max-width:640px;margin:auto;padding:20px 16px 50px}
+header{color:#ffce88;font-weight:800;letter-spacing:1.5px}
+h1{font-size:30px;margin:18px 0 8px}
+h2{font-size:22px}
+p{color:#d6cbd3;line-height:1.5}
+.card{
+  background:#211a24;border:1px solid #533442;border-radius:18px;
+  padding:16px;margin:12px 0
+}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+button,select,input{
+  font:inherit;color:inherit;background:#30232f;
+  border:1px solid #694252;border-radius:12px;padding:11px 14px
+}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{
+  outline:2px solid #ffce88;outline-offset:2px
+}
+.primary{background:#b91f3b;border-color:#e1445c;font-weight:700}
+.gold{color:#ffce88}
+.muted{color:#bcb0ba;font-size:13px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+nav button{flex:1}
+.bar{height:9px;background:#382733;border-radius:10px;overflow:hidden}
+#fill{height:100%;background:linear-gradient(90deg,#bd203c,#ffc37a)}
+dialog{
+  background:#211a24;color:white;border:1px solid #794858;
+  border-radius:20px;width:calc(100% - 28px);max-width:500px;
+  max-height:85vh;overflow:auto;padding:20px
+}
+dialog::backdrop{background:#000b}
+.word{font-size:28px;font-weight:700}
+#answers{display:grid;gap:8px}
+#answers button{text-align:left}
+select{max-width:100%}
+</style>
+</head>
+<body>
+<main>
+<header>SC AGENCY · HSK 1</header>
+<nav>
+<select id="language" aria-label="Язык">
+<option value="ru">Русский</option>
+<option value="tj">Тоҷикӣ</option>
+<option value="en">English</option>
+</select>
+</nav>
+<h1 id="heading"></h1>
+<div class="card">
+<div class="row"><b id="progressLabel"></b><span class="gold" id="percent"></span></div>
+<p class="muted" id="progressText"></p>
+<div class="bar"><div id="fill"></div></div>
+</div>
+<nav>
+<button id="lessonsBtn"></button>
+<button id="dictBtn"></button>
+<button id="testBtn"></button>
+</nav>
+<div id="screen"></div>
+<div class="card">
+<h2 class="gold">⭐ Premium</h2>
+<p id="premiumText"></p>
+<button class="primary" id="premiumBtn"></button>
+</div>
+<p class="muted" id="notice"></p>
+</main>
+<dialog id="modal">
+<div id="content"></div>
+<button id="closeBtn" style="margin-top:16px">✕</button>
+</dialog>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const ui={
+ru:{
+title:"Китайский язык",progress:"Прогресс",lessons:"Уроки",
+dict:"Словарь",test:"Аудиотест",premium:"Открыть Premium",
+offer:"Первые 3 урока бесплатно. Остальные — в Premium.",
+demo:"Демоверсия. Оплата и защищённый вход не подключены.",
+lesson:"Урок",open:"Открыть",free:"Бесплатно",locked:"Закрыто",
+done:"Завершить урок",completed:"Пройдено",listen:"Слушать",
+start:"Начать",next:"Далее",result:"Результат",again:"Ещё раз",
+question:"Вопрос",choose:"Выбери перевод",access:"Доступ к курсу",
+contact:"Связаться",demoAccess:"Включить демодоступ",
+reset:"Сбросить демодоступ",active:"Демодоступ включён",
+demoNote:"Доступ сохраняется только на этом устройстве. Это не настоящая покупка.",
+audioError:"Озвучка недоступна на этом устройстве."
+},
+tj:{
+title:"Забони чинӣ",progress:"Пешрафт",lessons:"Дарсҳо",
+dict:"Луғат",test:"Санҷиши аудио",premium:"Кушодани Premium",
+offer:"3 дарси аввал ройгон аст. Боқимонда дар Premium.",
+demo:"Нусхаи намоишӣ. Пардохт ва воридшавии бехатар фаъол нестанд.",
+lesson:"Дарс",open:"Кушодан",free:"Ройгон",locked:"Пӯшида",
+done:"Ба анҷом расондан",completed:"Анҷом ёфт",listen:"Гӯш кардан",
+start:"Оғоз",next:"Баъдӣ",result:"Натиҷа",again:"Бори дигар",
+question:"Савол",choose:"Тарҷумаро интихоб кунед",access:"Дастрасӣ ба курс",
+contact:"Тамос",demoAccess:"Фаъол кардани дастрасии намоишӣ",
+reset:"Бекор кардани дастрасӣ",active:"Дастрасии намоишӣ фаъол аст",
+demoNote:"Дастрасӣ танҳо дар ҳамин дастгоҳ нигоҳ дошта мешавад. Ин хариди воқеӣ нест.",
+audioError:"Овоз дар ин дастгоҳ дастрас нест."
+},
+en:{
+title:"Chinese language",progress:"Progress",lessons:"Lessons",
+dict:"Dictionary",test:"Audio quiz",premium:"Open Premium",
+offer:"The first 3 lessons are free. The rest are Premium.",
+demo:"Demo. Payments and secure sign-in are not connected.",
+lesson:"Lesson",open:"Open",free:"Free",locked:"Locked",
+done:"Complete lesson",completed:"Completed",listen:"Listen",
+start:"Start",next:"Next",result:"Result",again:"Try again",
+question:"Question",choose:"Choose the translation",access:"Course access",
+contact:"Contact",demoAccess:"Enable demo access",
+reset:"Reset demo access",active:"Demo access enabled",
+demoNote:"Access is stored on this device only. This is not a real purchase.",
+audioError:"Speech is unavailable on this device."
+}};
+const lessons=[
+[["你好","nǐ hǎo","Привет","Салом","Hello"],["你","nǐ","Ты","Ту","You"],["好","hǎo","Хороший","Хуб","Good"]],
+[["谢谢","xiè xie","Спасибо","Ташаккур","Thank you"],["不客气","bú kè qi","Не за что","Марҳамат","You're welcome"],["再见","zài jiàn","До свидания","Хайр","Goodbye"]],
+[["我","wǒ","Я","Ман","I"],["他","tā","Он","Ӯ","He"],["她","tā","Она","Ӯ","She"]],
+[["一","yī","Один","Як","One"],["二","èr","Два","Ду","Two"],["三","sān","Три","Се","Three"]],
+[["四","sì","Четыре","Чор","Four"],["五","wǔ","Пять","Панҷ","Five"],["六","liù","Шесть","Шаш","Six"]],
+[["七","qī","Семь","Ҳафт","Seven"],["八","bā","Восемь","Ҳашт","Eight"],["九","jiǔ","Девять","Нӯҳ","Nine"],["十","shí","Десять","Даҳ","Ten"]],
+[["爸爸","bà ba","Папа","Падар","Dad"],["妈妈","mā ma","Мама","Модар","Mom"],["朋友","péng you","Друг","Дӯст","Friend"]],
+[["水","shuǐ","Вода","Об","Water"],["茶","chá","Чай","Чой","Tea"],["米饭","mǐ fàn","Варёный рис","Биринҷи пухта","Cooked rice"]],
+[["今天","jīn tiān","Сегодня","Имрӯз","Today"],["明天","míng tiān","Завтра","Фардо","Tomorrow"],["昨天","zuó tiān","Вчера","Дирӯз","Yesterday"]],
+[["大","dà","Большой","Калон","Big"],["小","xiǎo","Маленький","Хурд","Small"],["多","duō","Много","Бисёр","Many"]],
+[["吃","chī","Есть","Хӯрдан","Eat"],["喝","hē","Пить","Нӯшидан","Drink"],["看","kàn","Смотреть","Тамошо кардан","Look"]],
+[["学校","xué xiào","Школа","Мактаб","School"],["老师","lǎo shī","Учитель","Муаллим","Teacher"],["学生","xué sheng","Ученик","Хонанда","Student"]],
+[["家","jiā","Дом","Хона","Home"],["书","shū","Книга","Китоб","Book"],["桌子","zhuō zi","Стол","Миз","Table"]],
+[["喜欢","xǐ huan","Нравиться","Маъқул будан","Like"],["想","xiǎng","Хотеть","Хостан","Want"],["学习","xué xí","Учиться","Омӯхтан","Study"]],
+[["你好吗","nǐ hǎo ma","Как дела?","Ҳолат чӣ хел?","How are you?"],["我很好","wǒ hěn hǎo","У меня всё хорошо","Ман хубам","I'm fine"],["你叫什么名字","nǐ jiào shén me míng zi","Как тебя зовут?","Номат чист?","What is your name?"]]
+];
+function read(key,fallback){
+ try{return JSON.parse(localStorage.getItem(key))??fallback}
+ catch{return fallback}
+}
+function save(key,value){
+ try{localStorage.setItem(key,JSON.stringify(value))}catch{}
+}
+let lang=read("sca_lang","ru");
+if(!ui[lang])lang="ru";
+let completed=read("sca_completed",[]);
+if(!Array.isArray(completed))completed=[];
+completed=[...new Set(completed.filter(n=>Number.isInteger(n)&&n>=0&&n<15))];
+let premium=read("sca_demo",false)===true;
+let page="lessons";
+const t=key=>ui[lang][key]||key;
+const meaning=w=>w[{ru:2,tj:3,en:4}[lang]];
+const unlocked=i=>i<3||premium;
+function say(word){
+ if(!("speechSynthesis" in window)){
+   alert(t("audioError"));return;
+ }
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(word);
+ u.lang="zh-CN";u.rate=0.8;
+ u.onerror=()=>alert(t("audioError"));
+ speechSynthesis.speak(u);
+}
+function modal(html){
+ $("content").innerHTML=html;
+ if(!$("modal").open)$("modal").showModal();
+}
+function close(){
+ $("modal").close();
+ if("speechSynthesis" in window)speechSynthesis.cancel();
+}
+$("closeBtn").onclick=close;
+function progress(){
+ const n=completed.length;
+ const pct=Math.round(n/15*100);
+ $("percent").textContent=pct+"%";
+ $("progressText").textContent=n+"/15 · HSK 1";
+ $("fill").style.width=pct+"%";
+}
+function render(){
+ document.documentElement.lang=lang;
+ $("language").value=lang;
+ $("heading").textContent=t("title");
+ $("progressLabel").textContent=t("progress");
+ $("lessonsBtn").textContent=t("lessons");
+ $("dictBtn").textContent=t("dict");
+ $("testBtn").textContent=t("test");
+ $("premiumText").textContent=t("offer");
+ $("premiumBtn").textContent=t("premium");
+ $("notice").textContent=t("demo");
+ progress();
+ if(page==="lessons")renderLessons();
+ if(page==="dict")renderDict();
+ if(page==="test")testIntro();
+}
+function renderLessons(){
+ $("screen").innerHTML=lessons.map((_,i)=>`
+ <div class="card row">
+ <div><b>${t("lesson")} ${i+1}</b><br>
+ <span class="muted">${completed.includes(i)?t("completed"):
+ i<3?t("free"):premium?"Premium":t("locked")}</span></div>
+ <button onclick="openLesson(${i})">${unlocked(i)?t("open")+" →":"🔒"}</button>
+ </div>`).join("");
+}
+function openLesson(i){
+ if(!unlocked(i)){plans();return}
+ modal(`<h2>${t("lesson")} ${i+1}</h2>`+
+ lessons[i].map(w=>`<div class="card">
+ <div class="row"><span class="word">${w[0]}</span>
+ <button onclick="say('${w[0]}')">🔊</button></div>
+ <div class="gold">${w[1]}</div><p>${meaning(w)}</p>
+ </div>`).join("")+
+ `<button class="primary" onclick="finish(${i})">${t("done")}</button>`);
+}
+function finish(i){
+ if(!unlocked(i))return;
+ if(!completed.includes(i))completed.push(i);
+ save("sca_completed",completed);close();render();
+}
+function renderDict(){
+ const words=lessons.filter((_,i)=>unlocked(i)).flat();
+ $("screen").innerHTML=words.map(w=>`
+ <div class="card row"><div><b>${w[0]}</b> · ${w[1]}
+ <div class="muted">${meaning(w)}</div></div>
+ <button onclick="say('${w[0]}')">🔊</button></div>`).join("");
+}
+function plans(){
+ modal(`<h2 class="gold">⭐ ${t("access")}</h2>
+ <p>${t("offer")}</p><p>${t("demoNote")}</p>
+ <button class="primary" onclick="toggleDemo()">
+ ${premium?t("reset"):t("demoAccess")}</button>
+ ${premium?`<p>${t("active")}</p>`:""}`);
+}
+function toggleDemo(){
+ premium=!premium;save("sca_demo",premium);close();render();
+}
+let quiz=[],idx=0,score=0,answered=false;
+function testIntro(){
+ $("screen").innerHTML=`<div class="card"><h2>${t("test")}</h2>
+ <p>${t("choose")}</p>
+ <button class="primary" onclick="startQuiz()">${t("start")}</button></div>`;
+}
+function shuffle(a){
+ a=[...a];for(let i=a.length-1;i>0;i--){
+ const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];
+ }return a;
+}
+function startQuiz(){
+ const pool=lessons.filter((_,i)=>unlocked(i)).flat();
+ quiz=shuffle(pool).slice(0,10).map(w=>({
+ w,options:shuffle([w,...shuffle(pool.filter(v=>meaning(v)!==meaning(w))).slice(0,3)])
+ }));
+ idx=0;score=0;question();
+}
+function question(){
+ if(idx>=quiz.length){
+ $("screen").innerHTML=`<div class="card"><h2>${t("result")}</h2>
+ <p class="gold">${score} / ${quiz.length}</p>
+ <button class="primary" onclick="startQuiz()">${t("again")}</button></div>`;
+ return;
+ }
+ answered=false;
+ const q=quiz[idx];
+ $("screen").innerHTML=`<div class="card">
+ <div class="muted">${t("question")} ${idx+1}/${quiz.length}</div>
+ <h2>${t("choose")}</h2>
+ <button onclick="say('${q.w[0]}')">🔊 ${t("listen")}</button>
+ <div id="answers" style="margin-top:16px">
+ ${q.options.map((w,i)=>`<button onclick="answer(${i})">${meaning(w)}</button>`).join("")}
+ </div><p id="feedback"></p><button id="nextBtn" hidden onclick="idx++;question()">${t("next")}</button></div>`;
+}
+function answer(i){
+ if(answered)return;answered=true;
+ const q=quiz[idx],ok=q.options[i][0]===q.w[0];
+ if(ok)score++;
+ $("feedback").textContent=(ok?"✓ ":"✗ ")+meaning(q.w);
+ $("nextBtn").hidden=false;
+ $("answers").querySelectorAll("button").forEach(b=>b.disabled=true);
+}
+$("language").onchange=e=>{
+ lang=e.target.value;save("sca_lang",lang);render();
+};
+$("lessonsBtn").onclick=()=>{page="lessons";render()};
+$("dictBtn").onclick=()=>{page="dict";render()};
+$("testBtn").onclick=()=>{page="test";render()};
+$("premiumBtn").onclick=plans;
+$("modal").addEventListener("cancel",()=>{
+ if("speechSynthesis" in window)speechSynthesis.cancel();
+});
+render();
+</script>
+</body>
+</html>
